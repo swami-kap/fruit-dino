@@ -86,7 +86,7 @@ export function powerToRotation(power, mode = DEFAULT_SPIN_MODE) {
     case SPIN_MODES.LINEAR:
       return round3(power * DEGREES_PER_POWER)
     case SPIN_MODES.POWER_LANDING:
-      return round3(BASE_SPIN_TURNS * 360 + power * LANDING_DEGREES_PER_POWER)
+      return round3(power * LANDING_DEGREES_PER_POWER)
     default:
       throw new RangeError(`unknown spin mode: ${mode}`)
   }
