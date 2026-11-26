@@ -49,7 +49,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [state.phase]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.phase, showBoard]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (showBoard) {
     return (
