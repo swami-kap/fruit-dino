@@ -55,7 +55,7 @@ export function isValidAttemptLimit(limit) {
 
 // True once every allowed attempt has been used. maxAttempts null means unlimited.
 export function isOutOfAttempts(maxAttempts, attempts) {
-  return maxAttempts !== null && attempts >= maxAttempts
+  return maxAttempts !== null && attempts > maxAttempts
 }
 
 export function normalizeAngle(angle) {
