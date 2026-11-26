@@ -74,7 +74,7 @@ export function buildBoard(records, difficulty, limit = BOARD_SIZE) {
     }
   }
   return [...best.entries()]
-    .sort(([, a], [, b]) => a.attempts - b.attempts || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+    .sort(([, a], [, b]) => b.attempts - a.attempts || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
     .slice(0, limit)
     .map(([key, r], i) => ({
       rank: i + 1,
