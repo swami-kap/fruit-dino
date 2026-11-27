@@ -144,6 +144,7 @@
     margin-left: auto; padding: .15em .6em; border-radius: 4px; font-weight: 700; letter-spacing: .04em;
     color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
   }
+  .badge.partial { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); border: 1px dashed color-mix(in srgb, var(--warn) 55%, transparent); }
   .x {
     position: absolute; top: 7px; right: 7px; width: 1.9em; height: 1.9em; padding: 0; display: grid; place-items: center;
     font: .9em var(--mono); line-height: 1; color: var(--muted); border-color: transparent; background: transparent; opacity: 0;
@@ -167,6 +168,9 @@
   .tile p { margin: 0; font-size: .86em; color: var(--muted); line-height: 1.45; }
   .tile-found { margin-top: auto; font: 700 .76em var(--mono); letter-spacing: .04em; color: var(--obvious); }
   .tile-found::before { content: "\2713  "; }
+  .tile.partial { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 7%, var(--panel)), var(--panel)); }
+  .tile.partial .tile-found { color: var(--warn); }
+  .tile.partial .tile-found::before { content: "\25D0  "; }
   .tile.missed { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--bad) 7%, var(--panel)), var(--panel)); }
   .tile.missed .tile-found { color: var(--bad); }
   .tile.missed .tile-found::before { content: "\2717  "; }
@@ -230,6 +234,7 @@
     av.style.borderColor = `hsl(${h} 70% 45% / .35)`
     meta.append(av, el('span', 'who', f.name), el('span', 'when', hhmm(f.at)))
     if (showCoverage && f.bug) meta.append(el('span', 'badge', 'Bug ' + f.bug))
+    else if (showCoverage && f.partial && f.partial.length) meta.append(el('span', 'badge partial', 'Maybe ' + f.partial.join(' \u00b7 ')))
     c.append(meta)
     const x = el('button', 'x', '×'); x.title = 'Hide this finding'; x.setAttribute('aria-label', 'Hide this finding')
     x.onclick = () => post('/api/hide', { id: f.id, hidden: true }).then(refresh)
@@ -237,11 +242,16 @@
     return c
   }
 
-  function tile(b, people) {
-    const t = el('div', `tile ${b.category}${people ? '' : ' missed'}`)
+  function tile(b, people, partialPeople) {
+    const state = people ? 'found' : partialPeople ? 'partial' : 'missed'
+    const t = el('div', `tile ${b.category} ${state}`)
     const top = el('div', 'tile-top')
     top.append(el('span', 'tile-id', 'Bug ' + b.id), el('span', 'chip', b.category))
-    t.append(top, el('p', '', b.symptom), el('div', 'tile-found', people ? `Found by ${people} ${people === 1 ? 'person' : 'people'}` : 'Not found'))
+    const plural = (n) => `${n} ${n === 1 ? 'person' : 'people'}`
+    let line = 'Not found'
+    if (people) line = `Found by ${plural(people)}` + (partialPeople ? ` \u00b7 +${partialPeople} partial` : '')
+    else if (partialPeople) line = `Partial match: ${plural(partialPeople)}`
+    t.append(top, el('p', '', b.symptom), el('div', 'tile-found', line))
     return t
   }
 
@@ -270,12 +280,16 @@
     const cov = $('cov')
     cov.className = 'cov' + (showCoverage ? ' on' : '')
     if (showCoverage) {
-      const rows = d.bugs.map((b) => ({ b, people: (d.coverage.find((c) => c.bug === b.id) || {}).people || 0 }))
+      const rows = d.bugs.map((b) => {
+        const c = d.coverage.find((x) => x.bug === b.id) || {}
+        return { b, people: c.people || 0, partialPeople: c.partialPeople || 0 }
+      })
       const found = rows.filter((r) => r.people).length
+      const partial = rows.filter((r) => !r.people && r.partialPeople).length
       const head = el('div', 'cov-head')
-      head.append(el('h2', '', 'Coverage'), el('span', '', `${found} of ${rows.length} planted bugs found`))
+      head.append(el('h2', '', 'Coverage'), el('span', '', `${found} found \u00b7 ${partial} partial \u00b7 ${rows.length} planted bugs`))
       const grid = el('div', 'tiles')
-      grid.append(...rows.map((r) => tile(r.b, r.people)))
+      grid.append(...rows.map((r) => tile(r.b, r.people, r.partialPeople)))
       cov.replaceChildren(head, grid)
     }
   }

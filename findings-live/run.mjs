@@ -96,9 +96,10 @@ function askClaude(prompt) {
 // Stand-in used with --fake so the page can be tried without calling Claude.
 function fakeClassify(text) {
   const t = text.toLowerCase()
-  if (/scoreboard|rank|order/.test(t)) return { category: 'obvious', bug: '01', reason: 'fake: scoreboard' }
-  if (/hard|fruit|meat|spin/.test(t)) return { category: 'curious', bug: '05', reason: 'fake: hard rig' }
-  return { category: 'intuitive', bug: null, reason: 'fake: default' }
+  if (/scoreboard|rank|order/.test(t)) return { category: 'obvious', bug: '01', partial: [], reason: 'fake: scoreboard' }
+  if (/hard|fruit|meat/.test(t)) return { category: 'curious', bug: '05', partial: [], reason: 'fake: hard rig' }
+  if (/attempt/.test(t)) return { category: 'intuitive', bug: null, partial: ['02', '08', '09'], reason: 'fake: attempts' }
+  return { category: 'intuitive', bug: null, partial: [], reason: 'fake: default' }
 }
 
 let working = false
@@ -112,7 +113,7 @@ async function classifyPending() {
         const result = fake ? fakeClassify(f.text) : parseClassification(await askClaude(buildPrompt(keyText, f)))
         if (!result) throw new Error('reply was not a valid classification')
         Object.assign(f, { ...result, status: 'done' })
-        console.log(`classified ${f.id} -> ${f.category}${f.bug ? ` (bug ${f.bug})` : ''}`)
+        console.log(`classified ${f.id} -> ${f.category}${f.bug ? ` (bug ${f.bug})` : f.partial?.length ? ` (partial: ${f.partial.join(', ')})` : ''}`)
       } catch (e) {
         f.tries = (f.tries ?? 0) + 1
         if (f.tries >= MAX_TRIES) f.status = 'failed'
@@ -145,7 +146,7 @@ async function poll() {
       const id = findingId(r)
       if (seen.has(id)) continue
       seen.add(id)
-      state.findings.push({ id, at: r.at, name: r.name, text: r.text, status: 'pending', category: null, bug: null, reason: '', tries: 0, hidden: false })
+      state.findings.push({ id, at: r.at, name: r.name, text: r.text, status: 'pending', category: null, bug: null, partial: [], reason: '', tries: 0, hidden: false })
       added++
     }
     if (added) {
@@ -178,7 +179,7 @@ http
     } else if (req.method === 'GET' && url.pathname === '/api/findings') {
       json(res, 200, { frozen: state.frozen, findings: state.findings, coverage: coverage(state.findings.filter((f) => !f.hidden)), bugs, lastPoll, classifier: fake ? 'fake' : 'claude' })
     } else if (req.method === 'POST' && url.pathname === '/api/reclassify') {
-      for (const f of state.findings) Object.assign(f, { status: 'pending', category: null, bug: null, reason: '', tries: 0 })
+      for (const f of state.findings) Object.assign(f, { status: 'pending', category: null, bug: null, partial: [], reason: '', tries: 0 })
       save()
       classifyPending()
       json(res, 200, { ok: true })
