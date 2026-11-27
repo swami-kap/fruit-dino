@@ -116,6 +116,8 @@ open http://localhost:5180/           # add ?present for the projector view (or 
 
 - Each new finding is classified with your own `claude -p` (no tools, no saved session), using `BUGS.md`
   as the answer key, so it also records which planted bug it matches.
+- The three column headings start hidden (grey bars with a "?"). One click on any heading reveals all three; press R, or use the **Hide / Reveal headings** button, to toggle them again. A reload keeps the current state for that tab.
+- **Freeze** (button, or press F) stops reading the Sheet and stops the page refreshing, so the results stay put while you present. Anything already collected still gets classified. **Resume** picks up where it left off; late submissions stay in the Sheet.
 - "Show coverage" lists the nine bugs with how many people found each; "Re-classify all" redoes everything.
 - Results are kept in `findings-live/findings.json` (git-ignored). Use the x on a card to hide it.
 - To try it without Google, run `node findings-live/mock-endpoint.mjs` and pass

@@ -5,78 +5,244 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Findings</title>
 <style>
-  :root { --bg:#eaf4ff; --ink:#1d3557; --card:#fff; --obvious:#2e9e4f; --curious:#e08a00; --intuitive:#7b4bd1; --muted:#5b6f8a; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#10192b; --ink:#e8f0ff; --card:#1b2a45; --muted:#9db0cc; } }
+  :root {
+    --bg: #f4f7fc;
+    --panel: #ffffff;
+    --panel2: #f0f4fb;
+    --line: #dfe6f1;
+    --line2: #c4d0e3;
+    --ink: #0f1b33;
+    --muted: #5d6f8f;
+    --obvious: #059669;
+    --curious: #0891b2;
+    --intuitive: #7c3aed;
+    --accent: #0891b2;
+    --warn: #b45309;
+    --bad: #e11d48;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:clamp(16px,1.5vw,22px)/1.35 system-ui,sans-serif; }
-  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:16px 24px; }
-  h1 { margin:0; font-size:1.6em; flex:1 1 auto; }
-  .stat { color:var(--muted); font-weight:600; }
-  button { font:inherit; font-weight:700; padding:6px 14px; border:2px solid var(--ink); border-radius:999px; background:transparent; color:var(--ink); cursor:pointer; }
-  button:hover { background:var(--ink); color:var(--bg); }
-  body.present .controls { display:none; }
-  .cols { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; padding:0 24px 24px; align-items:start; }
-  @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
-  .col h2 { margin:0 0 8px; padding:8px 14px; border-radius:12px; color:#fff; font-size:1.15em; display:flex; justify-content:space-between; }
-  .col.obvious h2 { background:var(--obvious); } .col.curious h2 { background:var(--curious); } .col.intuitive h2 { background:var(--intuitive); }
-  .card { background:var(--card); border-radius:12px; padding:10px 14px; margin-bottom:10px; box-shadow:0 3px 0 #0002; animation:in .4s ease-out; position:relative; }
-  @keyframes in { from { opacity:0; transform:translateY(-8px); } }
-  .card p { margin:0 0 6px; padding-right:1.4em; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .meta { font-size:.8em; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; }
-  .badge { background:var(--ink); color:var(--bg); border-radius:999px; padding:0 8px; font-weight:700; }
-  .x { position:absolute; top:6px; right:8px; border:none; padding:0 6px; font-size:1.1em; color:var(--muted); }
-  .x:hover { background:none; color:#c62828; }
-  body.present .x { display:none; }
-  .strip { margin:0 24px 12px; padding:8px 14px; border-radius:12px; background:var(--card); display:none; }
-  .strip.on { display:block; }
-  .cov { margin:0 24px 24px; display:none; }
-  .cov.on { display:block; }
-  .cov table { border-collapse:collapse; width:100%; background:var(--card); border-radius:12px; overflow:hidden; }
-  .cov th,.cov td { padding:6px 12px; text-align:left; border-bottom:1px solid #0001; }
-  .cov td:first-child, .cov td:nth-child(2) { white-space:nowrap; }
-  .cov .miss td { color:#c62828; font-weight:700; }
-  .err { color:#c62828; font-weight:700; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 420px at 12% -8%, rgba(8, 145, 178, .10), transparent 65%),
+      radial-gradient(800px 420px at 100% 0%, rgba(124, 58, 237, .08), transparent 65%),
+      linear-gradient(rgba(30, 64, 124, .055) 1px, transparent 1px) 0 0 / 36px 36px,
+      linear-gradient(90deg, rgba(30, 64, 124, .055) 1px, transparent 1px) 0 0 / 36px 36px,
+      var(--bg);
+    font: 400 clamp(15px, 1.15vw, 19px) / 1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  body.present { font-size: clamp(17px, 1.5vw, 25px); }
+
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 20px clamp(16px, 2.6vw, 44px) 48px; }
+
+  /* ---- top bar ---- */
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .logo {
+    width: 2.4em; height: 2.4em; display: grid; place-items: center; border-radius: 8px; font: 700 .8em var(--mono);
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  h1 { margin: 0; font: 700 1.45em / 1.1 var(--sans); letter-spacing: -.01em; }
+  .sub { margin: 3px 0 0; color: var(--muted); font: .72em var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+
+  .status {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px;
+    background: var(--panel); border: 1px solid var(--line); font: .74em var(--mono); color: var(--muted);
+    box-shadow: 0 1px 2px rgba(15, 27, 51, .05);
+  }
+  .status b { color: var(--ink); font-weight: 700; }
+  .dot { width: .6em; height: .6em; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.live { background: var(--obvious); box-shadow: 0 0 6px var(--obvious); animation: blink 2s ease-in-out infinite; }
+  .dot.paused { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .dot.err { background: var(--bad); box-shadow: 0 0 6px var(--bad); }
+  @keyframes blink { 50% { opacity: .45; } }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font: 600 .7em var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); cursor: pointer;
+    padding: .5em .85em; border-radius: 5px; border: 1px solid var(--line2); background: var(--panel); box-shadow: none;
+    transition: background .12s, border-color .12s, color .12s;
+  }
+  button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); border-color: var(--accent); color: var(--accent); }
+  button:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .35; cursor: default; }
+  button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.on { background: color-mix(in srgb, var(--warn) 12%, var(--panel)); border-color: var(--warn); color: var(--warn); }
+  body.present .controls { display: none; }
+
+  /* ---- classifying banner ---- */
+  .strip {
+    display: none; align-items: center; gap: 10px; margin: 0 0 16px; padding: 8px 12px; font: .78em var(--mono); color: var(--muted);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 1px 2px rgba(15, 27, 51, .05);
+  }
+  .strip.on { display: flex; }
+  .spin { width: .95em; height: .95em; border-radius: 50%; border: 2px solid var(--line2); border-top-color: var(--accent); animation: turn .8s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .err { color: var(--bad); font-weight: 700; }
+
+  /* ---- columns ---- */
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.5vw, 26px); align-items: start; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .col { --c: var(--accent); }
+  .col.obvious { --c: var(--obvious); }
+  .col.curious { --c: var(--curious); }
+  .col.intuitive { --c: var(--intuitive); }
+
+  .col-head {
+    position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 11px 14px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, var(--panel)), var(--panel));
+    border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line)); border-radius: 8px;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--c) 10%, transparent); cursor: pointer; user-select: none;
+    transition: border-color .5s, background .4s, box-shadow .5s;
+  }
+  .col-dot { width: .6em; height: .6em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent); }
+  .col-name { font: 700 .85em var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--c); }
+  .col-count {
+    margin-left: auto; min-width: 2.2em; padding: .1em .55em; text-align: center; font: 700 .8em var(--mono);
+    color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 4px;
+  }
+  body.hide-heads .col-head { background: var(--panel); border-color: var(--line); box-shadow: 0 1px 2px rgba(15, 27, 51, .05); }
+  body.hide-heads .col-head > * { visibility: hidden; }
+  body.hide-heads .col-head::after {
+    content: "[ ? ]"; position: absolute; inset: 0; display: grid; place-items: center;
+    font: 700 .95em var(--mono); color: var(--muted); letter-spacing: .3em;
+  }
+  body.hide-heads .col-head:hover { border-color: var(--line2); }
+
+  .col-body { display: flex; flex-direction: column; gap: 10px; }
+  .col-body:empty::before {
+    content: "// nothing here yet"; padding: 20px 16px; text-align: center; color: var(--muted); font: .78em var(--mono);
+    border: 1px dashed var(--line2); border-radius: 8px;
+  }
+
+  .card {
+    position: relative; padding: 14px 16px 12px; background: var(--panel); border: 1px solid var(--line);
+    border-left: 2px solid var(--c); border-radius: 8px; box-shadow: 0 1px 2px rgba(15, 27, 51, .05); animation: rise .4s cubic-bezier(.2, .8, .2, 1) both;
+    transition: border-color .15s, background .15s;
+  }
+  .card:hover { background: var(--panel2); border-color: var(--line2); border-left-color: var(--c); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .card .text { margin: 0 0 11px; padding-right: 1.5em; font-size: 1em; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: .72em var(--mono); color: var(--muted); }
+  .avatar {
+    width: 1.9em; height: 1.9em; border-radius: 5px; display: grid; place-items: center; flex: none;
+    font: 700 .95em var(--mono); text-transform: uppercase; border: 1px solid transparent;
+  }
+  .who { color: var(--ink); font-weight: 700; }
+  .when::before { content: "/"; margin-right: 8px; color: var(--line2); }
+  .badge {
+    margin-left: auto; padding: .15em .6em; border-radius: 4px; font-weight: 700; letter-spacing: .04em;
+    color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  }
+  .x {
+    position: absolute; top: 7px; right: 7px; width: 1.9em; height: 1.9em; padding: 0; display: grid; place-items: center;
+    font: .9em var(--mono); line-height: 1; color: var(--muted); border-color: transparent; background: transparent; opacity: 0;
+  }
+  .card:hover .x, .x:focus-visible { opacity: 1; }
+  .x:hover:not(:disabled) { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); border-color: transparent; }
+  body.present .x { display: none; }
+
+  /* ---- coverage ---- */
+  .cov { display: none; margin-top: 32px; }
+  .cov.on { display: block; animation: rise .4s ease both; }
+  .cov-head { display: flex; align-items: baseline; gap: 14px; margin: 0 0 12px; }
+  .cov-head h2 { margin: 0; font: 700 .85em var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  .cov-head span { color: var(--muted); font: .78em var(--mono); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  .tile { --c: var(--accent); padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px rgba(15, 27, 51, .05); display: flex; flex-direction: column; gap: 7px; }
+  .tile.obvious { --c: var(--obvious); } .tile.curious { --c: var(--curious); } .tile.intuitive { --c: var(--intuitive); }
+  .tile-top { display: flex; align-items: center; gap: 8px; font-family: var(--mono); }
+  .tile-id { font-weight: 800; font-size: .85em; }
+  .chip { padding: .1em .55em; border-radius: 4px; font-size: .68em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+  .tile p { margin: 0; font-size: .86em; color: var(--muted); line-height: 1.45; }
+  .tile-found { margin-top: auto; font: 700 .76em var(--mono); letter-spacing: .04em; color: var(--obvious); }
+  .tile-found::before { content: "\2713  "; }
+  .tile.missed { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--bad) 7%, var(--panel)), var(--panel)); }
+  .tile.missed .tile-found { color: var(--bad); }
+  .tile.missed .tile-found::before { content: "\2717  "; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Findings</h1>
-  <span class="stat" id="stat"></span>
-  <button id="coverBtn">Show coverage</button>
-  <span class="controls">
-    <button id="reBtn">Re-classify all</button>
-    <button id="presentBtn">Present</button>
-  </span>
-</header>
-<div class="strip" id="strip"></div>
-<div class="cols">
-  <section class="col obvious"><h2>Obvious <span id="n-obvious">0</span></h2><div id="obvious"></div></section>
-  <section class="col curious"><h2>Curious <span id="n-curious">0</span></h2><div id="curious"></div></section>
-  <section class="col intuitive"><h2>Intuitive <span id="n-intuitive">0</span></h2><div id="intuitive"></div></section>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">&lt;/&gt;</div>
+      <div>
+        <h1>Findings</h1>
+        <p class="sub">live feed &middot; sorted by claude</p>
+      </div>
+    </div>
+    <div class="status"><span class="dot" id="dot"></span><span id="stat">Starting...</span><span id="poll"></span></div>
+    <div class="actions">
+      <button id="pollBtn" title="Check the Sheet right now">Poll now</button>
+      <button id="freezeBtn" title="Stop reading new findings (F)">Freeze</button>
+      <button id="coverBtn">Show coverage</button>
+      <span class="controls actions">
+        <button id="headBtn">Reveal headings</button>
+        <button id="reBtn">Re-classify all</button>
+        <button id="presentBtn" class="primary">Present</button>
+      </span>
+    </div>
+  </header>
+
+  <div class="strip" id="strip"></div>
+
+  <main class="cols">
+    <section class="col obvious"><div class="col-head" title="Click to reveal the headings"><span class="col-dot"></span><span class="col-name">Obvious</span><span class="col-count" id="n-obvious">0</span></div><div class="col-body" id="obvious"></div></section>
+    <section class="col curious"><div class="col-head" title="Click to reveal the headings"><span class="col-dot"></span><span class="col-name">Curious</span><span class="col-count" id="n-curious">0</span></div><div class="col-body" id="curious"></div></section>
+    <section class="col intuitive"><div class="col-head" title="Click to reveal the headings"><span class="col-dot"></span><span class="col-name">Intuitive</span><span class="col-count" id="n-intuitive">0</span></div><div class="col-body" id="intuitive"></div></section>
+  </main>
+
+  <section class="cov" id="cov"></section>
 </div>
-<section class="cov" id="cov"></section>
 <script>
   const $ = (id) => document.getElementById(id)
   let showCoverage = false
+  let last = null
+  let lastKey = ''
   if (new URLSearchParams(location.search).has('present')) document.body.classList.add('present')
 
   const post = (path, body) => fetch(path, { method: 'POST', body: JSON.stringify(body ?? {}) })
   const hhmm = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
+  const hue = (name) => { let h = 0; for (const c of name.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
 
   function card(f) {
-    const el = document.createElement('div')
-    el.className = 'card'
-    const p = document.createElement('p'); p.textContent = f.text; el.append(p)
-    const meta = document.createElement('div'); meta.className = 'meta'
-    const who = document.createElement('span'); who.textContent = f.name
-    const when = document.createElement('span'); when.textContent = hhmm(f.at)
-    meta.append(who, when)
-    if (showCoverage && f.bug) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Bug ' + f.bug; meta.append(b) }
-    el.append(meta)
-    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Hide this finding'
+    const c = el('div', 'card')
+    c.append(el('p', 'text', f.text))
+    const meta = el('div', 'meta')
+    const av = el('span', 'avatar', (f.name.trim()[0] || '?'))
+    const h = hue(f.name)
+    av.style.background = `hsl(${h} 70% 50% / .12)`
+    av.style.color = `hsl(${h} 70% 34%)`
+    av.style.borderColor = `hsl(${h} 70% 45% / .35)`
+    meta.append(av, el('span', 'who', f.name), el('span', 'when', hhmm(f.at)))
+    if (showCoverage && f.bug) meta.append(el('span', 'badge', 'Bug ' + f.bug))
+    c.append(meta)
+    const x = el('button', 'x', '×'); x.title = 'Hide this finding'; x.setAttribute('aria-label', 'Hide this finding')
     x.onclick = () => post('/api/hide', { id: f.id, hidden: true }).then(refresh)
-    el.append(x)
-    return el
+    c.append(x)
+    return c
+  }
+
+  function tile(b, people) {
+    const t = el('div', `tile ${b.category}${people ? '' : ' missed'}`)
+    const top = el('div', 'tile-top')
+    top.append(el('span', 'tile-id', 'Bug ' + b.id), el('span', 'chip', b.category))
+    t.append(top, el('p', '', b.symptom), el('div', 'tile-found', people ? `Found by ${people} ${people === 1 ? 'person' : 'people'}` : 'Not found'))
+    return t
   }
 
   function render(d) {
@@ -91,39 +257,88 @@
     }
     const strip = $('strip')
     strip.className = 'strip' + (waiting.length || failed.length ? ' on' : '')
-    strip.textContent = ''
-    if (waiting.length) strip.append(`Classifying ${waiting.length} finding${waiting.length === 1 ? '' : 's'}...`)
+    strip.replaceChildren()
+    if (waiting.length) strip.append(el('span', 'spin'), el('span', '', `Classifying ${waiting.length} finding${waiting.length === 1 ? '' : 's'}...`))
     if (failed.length) {
-      const s = document.createElement('span'); s.className = 'err'; s.textContent = ` ${failed.length} could not be classified. `
-      const b = document.createElement('button'); b.textContent = 'Retry'; b.onclick = () => post('/api/retry').then(refresh)
-      strip.append(s, b)
+      const b = el('button', '', 'Retry'); b.onclick = () => post('/api/retry').then(refresh)
+      strip.append(el('span', 'err', `${failed.length} could not be classified.`), b)
     }
-    const err = d.lastPoll.error ? ` | source error: ${d.lastPoll.error}` : ''
-    $('stat').textContent = `${visible.length} finding${visible.length === 1 ? '' : 's'} (${d.classifier})${err}`
+    $('stat').replaceChildren(el('b', '', String(visible.length)), document.createTextNode(` finding${visible.length === 1 ? '' : 's'}`))
+    $('freezeBtn').textContent = d.frozen ? 'Resume' : 'Freeze'
+    $('freezeBtn').classList.toggle('on', Boolean(d.frozen))
 
     const cov = $('cov')
     cov.className = 'cov' + (showCoverage ? ' on' : '')
     if (showCoverage) {
-      const rows = d.bugs.map((b) => ({ ...b, people: (d.coverage.find((c) => c.bug === b.id) || {}).people || 0 }))
-      const t = document.createElement('table')
-      t.innerHTML = '<tr><th>Bug</th><th>Category</th><th>What it is</th><th>Found by</th></tr>'
-      for (const r of rows) {
-        const tr = document.createElement('tr'); if (!r.people) tr.className = 'miss'
-        for (const v of ['Bug ' + r.id, r.category, r.symptom, r.people ? r.people + (r.people === 1 ? ' person' : ' people') : 'not found']) {
-          const td = document.createElement('td'); td.textContent = v; tr.append(td)
-        }
-        t.append(tr)
-      }
-      cov.replaceChildren(t)
+      const rows = d.bugs.map((b) => ({ b, people: (d.coverage.find((c) => c.bug === b.id) || {}).people || 0 }))
+      const found = rows.filter((r) => r.people).length
+      const head = el('div', 'cov-head')
+      head.append(el('h2', '', 'Coverage'), el('span', '', `${found} of ${rows.length} planted bugs found`))
+      const grid = el('div', 'tiles')
+      grid.append(...rows.map((r) => tile(r.b, r.people)))
+      cov.replaceChildren(head, grid)
     }
   }
 
-  async function refresh() { try { render(await (await fetch('/api/findings')).json()) } catch (e) { $('stat').textContent = 'local server not reachable' } }
+  // Only redraws when something changed, so cards do not flicker and a frozen page stays still.
+  async function refresh() {
+    try {
+      const d = await (await fetch('/api/findings')).json()
+      last = d
+      const key = JSON.stringify([d.frozen, d.findings, d.coverage, showCoverage])
+      if (key !== lastKey) { lastKey = key; render(d) }
+    } catch (e) { last = null }
+    showPoll()
+  }
+  // Shows that the tool is still checking the Sheet (or that it is paused).
+  function showPoll() {
+    const t = $('poll'), dot = $('dot')
+    $('pollBtn').disabled = !last || last.frozen
+    if (!last) { t.textContent = 'Local tool not reachable'; dot.className = 'dot err'; return }
+    if (last.frozen) { t.textContent = 'Paused'; dot.className = 'dot paused'; return }
+    if (!last.lastPoll.at) { t.textContent = 'Waiting for first check...'; dot.className = 'dot'; return }
+    if (last.lastPoll.error) { t.textContent = 'Sheet check failing'; dot.className = 'dot err'; return }
+    const secs = Math.max(0, Math.round((Date.now() - Date.parse(last.lastPoll.at)) / 1000))
+    t.textContent = `Checked ${secs}s ago`
+    dot.className = 'dot live'
+  }
+  const settled = () => last && last.frozen && !last.findings.some((f) => !f.hidden && f.status === 'pending')
+  const toggleFreeze = () => post('/api/freeze', { frozen: !(last && last.frozen) }).then(refresh)
+
+  // Headings start hidden. One click on any heading reveals all three (R or the button toggles).
+  function setHeads(hidden) {
+    document.body.classList.toggle('hide-heads', hidden)
+    $('headBtn').textContent = hidden ? 'Reveal headings' : 'Hide headings'
+    try { sessionStorage.setItem('findings-heads-hidden', hidden ? '1' : '0') } catch { /* optional */ }
+  }
+  let startHidden = true
+  try { startHidden = sessionStorage.getItem('findings-heads-hidden') !== '0' } catch { /* optional */ }
+  setHeads(startHidden)
+  const toggleHeads = () => setHeads(!document.body.classList.contains('hide-heads'))
+  document.querySelectorAll('.col-head').forEach((h) => h.addEventListener('click', () => setHeads(false)))
+
+  $('headBtn').onclick = toggleHeads
+  $('freezeBtn').onclick = toggleFreeze
+  $('pollBtn').onclick = async () => {
+    const b = $('pollBtn')
+    b.disabled = true
+    b.textContent = 'Checking...'
+    try { await post('/api/poll') } finally { b.textContent = 'Poll now' }
+    refresh()
+  }
   $('coverBtn').onclick = () => { showCoverage = !showCoverage; $('coverBtn').textContent = showCoverage ? 'Hide coverage' : 'Show coverage'; refresh() }
   $('reBtn').onclick = () => { if (confirm('Re-classify every finding?')) post('/api/reclassify').then(refresh) }
   $('presentBtn').onclick = () => document.body.classList.toggle('present')
-  document.addEventListener('keydown', (e) => { if (e.key === 'p') document.body.classList.toggle('present') })
-  refresh(); setInterval(refresh, 2000)
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === 'p') document.body.classList.toggle('present')
+    if (e.key === 'f') toggleFreeze()
+    if (e.key === 'r') toggleHeads()
+  })
+  setInterval(showPoll, 1000)
+  refresh()
+  // Once frozen and everything is classified, the page stops asking for updates.
+  setInterval(() => { if (!settled()) refresh() }, 2000)
 </script>
 </body>
 </html>

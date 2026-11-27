@@ -4,6 +4,7 @@
 //   node findings-live/run.mjs                 uses VITE_SCOREBOARD_URL from .env.local, tab "bug"
 //   node findings-live/run.mjs --source URL    list URL, e.g. http://127.0.0.1:8787/exec?kind=findings&tab=bug
 //   options: --port 5180  --interval 15  --model <name>  --fake (no Claude; for testing the page)
+//   Freeze (button or F key on the page) stops reading the Sheet so the results stay put while you present.
 //
 // Nothing here is deployed. Findings stay on this machine in findings-live/findings.json.
 
@@ -66,6 +67,7 @@ if (existsSync(stateFile)) {
     console.warn('findings.json was unreadable; starting empty')
   }
 }
+state.frozen = state.frozen === true // frozen: stop reading the Sheet, keep what is on screen
 const save = () => {
   writeFileSync(`${stateFile}.tmp`, JSON.stringify(state, null, 2))
   renameSync(`${stateFile}.tmp`, stateFile)
@@ -124,7 +126,14 @@ async function classifyPending() {
 }
 
 let lastPoll = { at: null, error: null }
+let polling = false
 async function poll() {
+  if (state.frozen) {
+    classifyPending() // still finish anything already collected
+    return
+  }
+  if (polling) return // a check is already in progress
+  polling = true
   try {
     const res = await fetch(source)
     const data = await res.json()
@@ -147,6 +156,8 @@ async function poll() {
   } catch (e) {
     lastPoll = { at: lastPoll.at, error: e.message }
     console.warn('poll failed:', e.message)
+  } finally {
+    polling = false
   }
   classifyPending()
 }
@@ -165,7 +176,7 @@ http
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(path.join(here, 'index.html')))
     } else if (req.method === 'GET' && url.pathname === '/api/findings') {
-      json(res, 200, { findings: state.findings, coverage: coverage(state.findings.filter((f) => !f.hidden)), bugs, lastPoll, classifier: fake ? 'fake' : 'claude' })
+      json(res, 200, { frozen: state.frozen, findings: state.findings, coverage: coverage(state.findings.filter((f) => !f.hidden)), bugs, lastPoll, classifier: fake ? 'fake' : 'claude' })
     } else if (req.method === 'POST' && url.pathname === '/api/reclassify') {
       for (const f of state.findings) Object.assign(f, { status: 'pending', category: null, bug: null, reason: '', tries: 0 })
       save()
@@ -184,6 +195,23 @@ http
         save()
       }
       json(res, 200, { ok: Boolean(f) })
+    } else if (req.method === 'POST' && url.pathname === '/api/poll') {
+      // "Poll now": check the Sheet immediately. Not while frozen, so a frozen page cannot change.
+      if (state.frozen) return json(res, 200, { ok: false, frozen: true })
+      await poll()
+      json(res, 200, { ok: true, lastPoll })
+    } else if (req.method === 'POST' && url.pathname === '/api/freeze') {
+      let body = {}
+      try {
+        body = JSON.parse(await readBody(req))
+      } catch {
+        /* ignore */
+      }
+      state.frozen = body.frozen === true
+      save()
+      console.log(state.frozen ? 'FROZEN: no longer reading the Sheet' : 'resumed: reading the Sheet again')
+      if (!state.frozen) poll()
+      json(res, 200, { ok: true, frozen: state.frozen })
     } else if (req.method === 'POST' && url.pathname === '/api/retry') {
       for (const f of state.findings) if (f.status === 'failed') Object.assign(f, { status: 'pending', tries: 0 })
       save()
