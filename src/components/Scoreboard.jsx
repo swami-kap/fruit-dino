@@ -62,7 +62,7 @@ export default function Scoreboard({ initialDifficulty, store, onBack }) {
           <table className="board__table" data-testid="board-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th>Rank</th>
                 <th>Player</th>
                 <th>Best win</th>
                 <th>Games</th>
