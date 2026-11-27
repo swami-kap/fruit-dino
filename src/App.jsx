@@ -132,7 +132,7 @@ export default function App() {
 
       <Result
         phase={state.phase}
-        attempts={state.attempts}
+        attempts={state.attempts + 1}
         lastResult={state.lastResult}
         onPlayAgain={() => dispatch({ type: 'RESET', fruitIndex: state.fruitIndex })}
       />
