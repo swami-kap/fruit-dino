@@ -70,7 +70,10 @@ export function gameReducer(state, action) {
         pendingExtra: extra || undefined,
         extraSpin: undefined,
         attempts: state.attempts + 1,
-        targetIndex: getSegmentIndex(addRotation(angle, extra), DIFFICULTIES[state.difficulty].slices),
+        targetIndex: getSegmentIndex(
+          addRotation(state.difficulty === 'medium' && (state.attempts + 1) % 3 === 0 ? rotation : angle, extra),
+          DIFFICULTIES[state.difficulty].slices,
+        ),
         lastResult: null,
       }
     }
