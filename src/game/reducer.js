@@ -107,7 +107,10 @@ export function gameReducer(state, action) {
     }
     case 'RESET': {
       if (state.phase !== 'won' && state.phase !== 'lost') return state
-      return createInitialState(action.fruitIndex, state.difficulty, state.maxAttempts)
+      return {
+        ...createInitialState(action.fruitIndex, state.difficulty, state.maxAttempts),
+        attempts: state.phase === 'lost' ? state.attempts : 0,
+      }
     }
     default:
       return state
