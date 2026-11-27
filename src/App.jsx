@@ -124,6 +124,8 @@ export default function App() {
           fruitIndex={state.fruitIndex}
           targetIndex={state.targetIndex}
           segmentCount={slices}
+          slowStop={state.pendingExtra > 0}
+          extraSpin={state.extraSpin}
           onSpinEnd={() => dispatch({ type: 'SPIN_END' })}
         />
       </div>

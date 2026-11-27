@@ -21,8 +21,14 @@ function itemScale(count) {
   return Math.min(0.15, (0.55 * 2 * Math.PI * ITEM_RADIUS) / count)
 }
 
-export default function Wheel({ angle, phase, fruitIndex, targetIndex, segmentCount, onSpinEnd }) {
+export default function Wheel({ angle, phase, fruitIndex, targetIndex, segmentCount, slowStop, extraSpin, onSpinEnd }) {
   const spinning = phase === 'spinning'
+  // slowStop: crawl to a near stop. extraSpin: then kick off again.
+  const spinEasing = slowStop
+    ? `${SPIN_MS}ms cubic-bezier(0.1, 0.7, 0.1, 1)`
+    : extraSpin
+      ? '1400ms cubic-bezier(0.3, 0, 0.2, 1)'
+      : `${SPIN_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`
   // The segment the dino is chewing, or has just eaten the fruit from.
   const eatenIndex = phase === 'eating' || phase === 'won' ? targetIndex : null
 
@@ -38,7 +44,7 @@ export default function Wheel({ angle, phase, fruitIndex, targetIndex, segmentCo
         style={{
           background: wheelBackground(fruitIndex, segmentCount),
           transform: `rotate(${angle}deg)`,
-          transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)` : 'none',
+          transition: spinning ? `transform ${spinEasing}` : 'none',
           '--item-size': `calc(var(--wheel-size) * ${itemScale(segmentCount)})`,
         }}
         onTransitionEnd={handleTransitionEnd}

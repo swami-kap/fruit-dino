@@ -59,19 +59,35 @@ export function gameReducer(state, action) {
     }
     case 'SPIN': {
       if (state.phase !== 'idle' || !isValidPower(action.power)) return state
-      const angle = addRotation(state.angle, powerToRotation(action.power))
+      const rotation = powerToRotation(action.power)
+      const angle = addRotation(state.angle, rotation)
+      // Hard: on every 2nd attempt the wheel slows as if stopping, then spins on 20% further.
+      const extra = state.difficulty === 'hard' && (state.attempts + 1) % 2 === 0 ? addRotation(0, rotation * 0.2) : 0
       return {
         ...state,
         phase: 'spinning',
         angle,
+        pendingExtra: extra || undefined,
+        extraSpin: undefined,
         attempts: state.attempts + 1,
-        targetIndex: getSegmentIndex(angle, DIFFICULTIES[state.difficulty].slices),
+        targetIndex: getSegmentIndex(addRotation(angle, extra), DIFFICULTIES[state.difficulty].slices),
         lastResult: null,
       }
     }
     case 'SPIN_END': {
       if (state.phase !== 'spinning') return state
-      return { ...state, phase: 'eating' }
+      if (state.pendingExtra) {
+        return { ...state, angle: addRotation(state.angle, state.pendingExtra), pendingExtra: undefined, extraSpin: true }
+      }
+      const hard = state.difficulty === 'hard'
+      // Hard, odd attempts (1, 3, 5...): the dino eats the slice next to the one it stopped on.
+      const slices = DIFFICULTIES[state.difficulty].slices
+      const targetIndex = hard && state.attempts % 2 === 1 ? (state.targetIndex + 1) % slices : state.targetIndex
+      // Hard: the fruit turns into meat while the dino eats it, and comes back afterwards.
+      if (hard && targetIndex === state.fruitIndex) {
+        return { ...state, phase: 'eating', targetIndex, fruitIndex: -1, hiddenFruit: state.fruitIndex }
+      }
+      return { ...state, phase: 'eating', targetIndex }
     }
     case 'EAT_END': {
       if (state.phase !== 'eating') return state
@@ -79,10 +95,12 @@ export function gameReducer(state, action) {
       if (state.targetIndex === state.fruitIndex) {
         return { ...state, phase: 'won', lastResult: 'fruit' }
       }
+      const next =
+        state.hiddenFruit === undefined ? state : { ...state, fruitIndex: state.hiddenFruit, hiddenFruit: undefined }
       if (isOutOfAttempts(state.maxAttempts, state.attempts)) {
-        return { ...state, phase: 'lost', lastResult: 'meat' }
+        return { ...next, phase: 'lost', lastResult: 'meat' }
       }
-      return { ...state, phase: 'idle', lastResult: 'meat' }
+      return { ...next, phase: 'idle', lastResult: 'meat' }
     }
     case 'RESET': {
       if (state.phase !== 'won' && state.phase !== 'lost') return state
