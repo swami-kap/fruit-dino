@@ -14,7 +14,7 @@ const limitTextFor = (difficulty, maxAttempts) => {
   return fallback === null ? '' : String(fallback)
 }
 
-export default function SetupScreen({ initialName, initialDifficulty, initialMaxAttempts, onStart, onShowScoreboard }) {
+export default function SetupScreen({ initialName, initialDifficulty, initialMaxAttempts, onStart, onShowScoreboard, onShowFindings }) {
   const [name, setName] = useState(initialName)
   const [difficulty, setDifficulty] = useState(initialDifficulty)
   const [limitText, setLimitText] = useState(limitTextFor(initialDifficulty, initialMaxAttempts))
@@ -94,6 +94,11 @@ export default function SetupScreen({ initialName, initialDifficulty, initialMax
       <button className="btn btn--small" type="button" onClick={onShowScoreboard}>
         Scoreboard
       </button>
+      {onShowFindings && (
+        <button className="btn btn--small" type="button" onClick={onShowFindings}>
+          Report a finding
+        </button>
+      )}
     </form>
   )
 }

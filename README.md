@@ -99,3 +99,25 @@ Site: `https://<owner>.github.io/fruit-dino/`. Refs starting with `bug` are buil
 - `src/game/scores.js`: scoreboard rules (names, records, ranking). `src/game/scoreStore.js`: storage behind `list()` / `add()`.
 - `src/components/`: `Wheel`, `Dino`, `PowerMeter`, `SetupScreen`, `DifficultySelect`, `Scoreboard`, `Result`, `Confetti`, `icons`.
 - `src/game/*.test.js`: unit tests for the logic and reducer.
+
+## Findings (bug-hunt build)
+
+Players can send what they find while hunting. The game shows a **Findings** button when it is built with
+`VITE_FINDINGS=on` (the deploy workflow sets this for `bug*` refs). Each submission goes to the
+`Findings-bug` tab of the same Sheet, posted as the player's game name.
+
+A local tool sorts them into obvious / curious / intuitive and shows them live. It runs on your machine only
+and is never deployed:
+
+```
+node findings-live/run.mjs            # uses VITE_SCOREBOARD_URL from .env.local, tab "bug"
+open http://localhost:5180/           # add ?present for the projector view (or press P)
+```
+
+- Each new finding is classified with your own `claude -p` (no tools, no saved session), using `BUGS.md`
+  as the answer key, so it also records which planted bug it matches.
+- "Show coverage" lists the nine bugs with how many people found each; "Re-classify all" redoes everything.
+- Results are kept in `findings-live/findings.json` (git-ignored). Use the x on a card to hide it.
+- To try it without Google, run `node findings-live/mock-endpoint.mjs` and pass
+  `--source "http://127.0.0.1:8787/exec?kind=findings&tab=bug"`; use `--fake` to skip Claude.
+- After changing `scoreboard-apps-script/Code.gs`, redeploy it (Deploy > Manage deployments > Edit > New version).

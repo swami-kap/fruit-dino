@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react'
 import Confetti from './components/Confetti.jsx'
 import Dino from './components/Dino.jsx'
+import Findings from './components/Findings.jsx'
 import PowerMeter from './components/PowerMeter.jsx'
 import Result from './components/Result.jsx'
 import Scoreboard from './components/Scoreboard.jsx'
@@ -8,13 +9,14 @@ import SetupScreen from './components/SetupScreen.jsx'
 import Wheel from './components/Wheel.jsx'
 import { DIFFICULTIES, EAT_MS, placeFruit } from './game/logic.js'
 import { createSetupState, gameReducer } from './game/reducer.js'
-import { getScoreStore, loadSavedName, saveName } from './game/scoreStore.js'
+import { findingsEnabled, getFindingsStore, getScoreStore, loadSavedName, saveName } from './game/scoreStore.js'
 import { makeRecord } from './game/scores.js'
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, () => createSetupState())
   const [playerName, setPlayerName] = useState(loadSavedName)
   const [showBoard, setShowBoard] = useState(false)
+  const [showFindings, setShowFindings] = useState(false)
   const [saveStatus, setSaveStatus] = useState(null) // null | 'saved' | 'failed'
   const { label, slices, meterPeriodMs } = DIFFICULTIES[state.difficulty]
   const { maxAttempts } = state
@@ -51,6 +53,15 @@ export default function App() {
     }
   }, [state.phase, showBoard]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (showFindings) {
+    return (
+      <main className="app">
+        <Findings name={playerName} store={getFindingsStore()} onBack={() => setShowFindings(false)} />
+        <div className="ground" />
+      </main>
+    )
+  }
+
   if (showBoard) {
     return (
       <main className="app">
@@ -72,6 +83,7 @@ export default function App() {
           initialDifficulty={state.difficulty}
           initialMaxAttempts={state.maxAttempts}
           onShowScoreboard={() => setShowBoard(true)}
+          onShowFindings={findingsEnabled() ? () => setShowFindings(true) : undefined}
           onStart={({ name, difficulty, maxAttempts: limit }) => {
             setPlayerName(name)
             saveName(name)
@@ -108,6 +120,11 @@ export default function App() {
         <button className="btn btn--small" onClick={() => setShowBoard(true)} disabled={busy}>
           Scoreboard
         </button>
+        {findingsEnabled() && (
+          <button className="btn btn--small" onClick={() => setShowFindings(true)} disabled={busy}>
+            Findings
+          </button>
+        )}
         <p className={`attempts${attemptsLeft === 1 ? ' attempts--last' : ''}${state.phase === 'lost' ? ' attempts--out' : ''}`}>
           Attempts:{' '}
           <strong data-testid="attempts">

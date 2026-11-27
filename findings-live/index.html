@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Findings</title>
+<style>
+  :root { --bg:#eaf4ff; --ink:#1d3557; --card:#fff; --obvious:#2e9e4f; --curious:#e08a00; --intuitive:#7b4bd1; --muted:#5b6f8a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10192b; --ink:#e8f0ff; --card:#1b2a45; --muted:#9db0cc; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:clamp(16px,1.5vw,22px)/1.35 system-ui,sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:16px 24px; }
+  h1 { margin:0; font-size:1.6em; flex:1 1 auto; }
+  .stat { color:var(--muted); font-weight:600; }
+  button { font:inherit; font-weight:700; padding:6px 14px; border:2px solid var(--ink); border-radius:999px; background:transparent; color:var(--ink); cursor:pointer; }
+  button:hover { background:var(--ink); color:var(--bg); }
+  body.present .controls { display:none; }
+  .cols { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; padding:0 24px 24px; align-items:start; }
+  @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
+  .col h2 { margin:0 0 8px; padding:8px 14px; border-radius:12px; color:#fff; font-size:1.15em; display:flex; justify-content:space-between; }
+  .col.obvious h2 { background:var(--obvious); } .col.curious h2 { background:var(--curious); } .col.intuitive h2 { background:var(--intuitive); }
+  .card { background:var(--card); border-radius:12px; padding:10px 14px; margin-bottom:10px; box-shadow:0 3px 0 #0002; animation:in .4s ease-out; position:relative; }
+  @keyframes in { from { opacity:0; transform:translateY(-8px); } }
+  .card p { margin:0 0 6px; padding-right:1.4em; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .meta { font-size:.8em; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; }
+  .badge { background:var(--ink); color:var(--bg); border-radius:999px; padding:0 8px; font-weight:700; }
+  .x { position:absolute; top:6px; right:8px; border:none; padding:0 6px; font-size:1.1em; color:var(--muted); }
+  .x:hover { background:none; color:#c62828; }
+  body.present .x { display:none; }
+  .strip { margin:0 24px 12px; padding:8px 14px; border-radius:12px; background:var(--card); display:none; }
+  .strip.on { display:block; }
+  .cov { margin:0 24px 24px; display:none; }
+  .cov.on { display:block; }
+  .cov table { border-collapse:collapse; width:100%; background:var(--card); border-radius:12px; overflow:hidden; }
+  .cov th,.cov td { padding:6px 12px; text-align:left; border-bottom:1px solid #0001; }
+  .cov td:first-child, .cov td:nth-child(2) { white-space:nowrap; }
+  .cov .miss td { color:#c62828; font-weight:700; }
+  .err { color:#c62828; font-weight:700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Findings</h1>
+  <span class="stat" id="stat"></span>
+  <button id="coverBtn">Show coverage</button>
+  <span class="controls">
+    <button id="reBtn">Re-classify all</button>
+    <button id="presentBtn">Present</button>
+  </span>
+</header>
+<div class="strip" id="strip"></div>
+<div class="cols">
+  <section class="col obvious"><h2>Obvious <span id="n-obvious">0</span></h2><div id="obvious"></div></section>
+  <section class="col curious"><h2>Curious <span id="n-curious">0</span></h2><div id="curious"></div></section>
+  <section class="col intuitive"><h2>Intuitive <span id="n-intuitive">0</span></h2><div id="intuitive"></div></section>
+</div>
+<section class="cov" id="cov"></section>
+<script>
+  const $ = (id) => document.getElementById(id)
+  let showCoverage = false
+  if (new URLSearchParams(location.search).has('present')) document.body.classList.add('present')
+
+  const post = (path, body) => fetch(path, { method: 'POST', body: JSON.stringify(body ?? {}) })
+  const hhmm = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+
+  function card(f) {
+    const el = document.createElement('div')
+    el.className = 'card'
+    const p = document.createElement('p'); p.textContent = f.text; el.append(p)
+    const meta = document.createElement('div'); meta.className = 'meta'
+    const who = document.createElement('span'); who.textContent = f.name
+    const when = document.createElement('span'); when.textContent = hhmm(f.at)
+    meta.append(who, when)
+    if (showCoverage && f.bug) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Bug ' + f.bug; meta.append(b) }
+    el.append(meta)
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Hide this finding'
+    x.onclick = () => post('/api/hide', { id: f.id, hidden: true }).then(refresh)
+    el.append(x)
+    return el
+  }
+
+  function render(d) {
+    const visible = d.findings.filter((f) => !f.hidden)
+    const done = visible.filter((f) => f.status === 'done')
+    const waiting = visible.filter((f) => f.status === 'pending')
+    const failed = visible.filter((f) => f.status === 'failed')
+    for (const cat of ['obvious', 'curious', 'intuitive']) {
+      const list = done.filter((f) => f.category === cat).sort((a, b) => (a.at < b.at ? 1 : -1))
+      $(cat).replaceChildren(...list.map(card))
+      $('n-' + cat).textContent = list.length
+    }
+    const strip = $('strip')
+    strip.className = 'strip' + (waiting.length || failed.length ? ' on' : '')
+    strip.textContent = ''
+    if (waiting.length) strip.append(`Classifying ${waiting.length} finding${waiting.length === 1 ? '' : 's'}...`)
+    if (failed.length) {
+      const s = document.createElement('span'); s.className = 'err'; s.textContent = ` ${failed.length} could not be classified. `
+      const b = document.createElement('button'); b.textContent = 'Retry'; b.onclick = () => post('/api/retry').then(refresh)
+      strip.append(s, b)
+    }
+    const err = d.lastPoll.error ? ` | source error: ${d.lastPoll.error}` : ''
+    $('stat').textContent = `${visible.length} finding${visible.length === 1 ? '' : 's'} (${d.classifier})${err}`
+
+    const cov = $('cov')
+    cov.className = 'cov' + (showCoverage ? ' on' : '')
+    if (showCoverage) {
+      const rows = d.bugs.map((b) => ({ ...b, people: (d.coverage.find((c) => c.bug === b.id) || {}).people || 0 }))
+      const t = document.createElement('table')
+      t.innerHTML = '<tr><th>Bug</th><th>Category</th><th>What it is</th><th>Found by</th></tr>'
+      for (const r of rows) {
+        const tr = document.createElement('tr'); if (!r.people) tr.className = 'miss'
+        for (const v of ['Bug ' + r.id, r.category, r.symptom, r.people ? r.people + (r.people === 1 ? ' person' : ' people') : 'not found']) {
+          const td = document.createElement('td'); td.textContent = v; tr.append(td)
+        }
+        t.append(tr)
+      }
+      cov.replaceChildren(t)
+    }
+  }
+
+  async function refresh() { try { render(await (await fetch('/api/findings')).json()) } catch (e) { $('stat').textContent = 'local server not reachable' } }
+  $('coverBtn').onclick = () => { showCoverage = !showCoverage; $('coverBtn').textContent = showCoverage ? 'Hide coverage' : 'Show coverage'; refresh() }
+  $('reBtn').onclick = () => { if (confirm('Re-classify every finding?')) post('/api/reclassify').then(refresh) }
+  $('presentBtn').onclick = () => document.body.classList.toggle('present')
+  document.addEventListener('keydown', (e) => { if (e.key === 'p') document.body.classList.toggle('present') })
+  refresh(); setInterval(refresh, 2000)
+</script>
+</body>
+</html>

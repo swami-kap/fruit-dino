@@ -2,6 +2,7 @@
 // This version keeps records in browser storage. A shared backend can replace it by
 // returning another object with the same two methods from getScoreStore().
 
+import { isValidFinding } from './findings.js'
 import { isValidName, isValidRecord, normalizeName } from './scores.js'
 
 const SCORES_KEY = 'fruit-dino-scores'
@@ -57,14 +58,15 @@ export function withTab(url, tab) {
   return u.toString()
 }
 
+async function readJson(res) {
+  if (!res.ok) throw new Error(`scoreboard request failed (${res.status})`)
+  const data = await res.json()
+  if (!data || data.ok !== true) throw new Error(data?.error ?? 'scoreboard rejected the request')
+  return data
+}
+
 export function createRemoteScoreStore(baseUrl, fetchFn = (...args) => globalThis.fetch(...args), tab = '') {
   const url = withTab(baseUrl, tab)
-  const readJson = async (res) => {
-    if (!res.ok) throw new Error(`scoreboard request failed (${res.status})`)
-    const data = await res.json()
-    if (!data || data.ok !== true) throw new Error(data?.error ?? 'scoreboard rejected the request')
-    return data
-  }
   return {
     async list() {
       const data = await readJson(await fetchFn(url))
@@ -82,6 +84,50 @@ export function createRemoteScoreStore(baseUrl, fetchFn = (...args) => globalThi
       )
     },
   }
+}
+
+// Findings go to the same Apps Script with ?kind=findings (tab 'Findings' or 'Findings-bug').
+export function withKind(url, kind) {
+  const u = new URL(url)
+  u.searchParams.set('kind', kind)
+  return u.toString()
+}
+
+export function createFindingsStore(baseUrl, fetchFn = (...args) => globalThis.fetch(...args), tab = '') {
+  const url = withTab(withKind(baseUrl, 'findings'), tab)
+  return {
+    async list() {
+      const data = await readJson(await fetchFn(url))
+      if (!Array.isArray(data.records)) throw new Error('scoreboard returned no records')
+      return data.records.filter(isValidFinding)
+    },
+    async add(finding) {
+      if (!isValidFinding(finding)) throw new RangeError('invalid finding')
+      await readJson(
+        await fetchFn(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(finding),
+        }),
+      )
+    },
+  }
+}
+
+// The submit box is only on when VITE_FINDINGS=on and a shared endpoint is configured.
+export function findingsEnabled() {
+  const env = import.meta.env ?? {}
+  return env.VITE_FINDINGS === 'on' && typeof env.VITE_SCOREBOARD_URL === 'string' && env.VITE_SCOREBOARD_URL.trim() !== ''
+}
+
+let findingsStore = null
+export function getFindingsStore() {
+  if (!findingsEnabled()) return null
+  if (!findingsStore) {
+    const env = import.meta.env
+    findingsStore = createFindingsStore(env.VITE_SCOREBOARD_URL.trim(), undefined, env.VITE_SCOREBOARD_TAB)
+  }
+  return findingsStore
 }
 
 // A non-empty url selects the shared store; otherwise scores stay in this browser.

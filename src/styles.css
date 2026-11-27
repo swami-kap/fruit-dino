@@ -705,3 +705,35 @@ body {
   margin: 0;
   font-size: 0.9rem;
 }
+
+/* ---------- findings (bug-hunt build) ---------- */
+
+.findings__text {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 1rem;
+  border: 3px solid #1d3557;
+  border-radius: 12px;
+  resize: vertical;
+}
+
+.findings__meta {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.findings__status {
+  margin: 0;
+  font-weight: 700;
+  color: #2e7d32;
+}
+
+.findings__status--error {
+  color: #c62828;
+}

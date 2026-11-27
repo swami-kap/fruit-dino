@@ -41,3 +41,7 @@ coverage/
 .cache/
 .parcel-cache/
 .eslintcache
+
+# Local findings tool state (attendee text stays on this machine)
+findings-live/findings.json
+findings-live/findings.json.tmp
