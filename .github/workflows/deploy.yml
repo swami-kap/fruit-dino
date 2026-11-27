@@ -23,9 +23,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      IS_BUG_BUILD: ${{ startsWith(inputs.ref, 'bug') }}
     steps:
+      # Shows in the log which ref was asked for and whether it counts as a bug build.
+      - name: Show ref
+        env:
+          REF: ${{ inputs.ref }}
+          BUG_BUILD: ${{ startsWith(inputs.ref, 'bug') }}
+        run: echo "ref=$REF bug_build=$BUG_BUILD"
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
@@ -39,16 +44,17 @@ jobs:
 
       # Bug builds are expected to fail the tests, so only clean refs are tested.
       - name: Test
-        if: env.IS_BUG_BUILD != 'true'
+        if: ${{ !startsWith(inputs.ref, 'bug') }}
         run: npm test
 
       # --base is passed here so any older tag builds without a config change.
-      # Bug builds write to the Scores-bug tab; clean builds use the Scores tab.
+      # Bug builds write to the Scores-bug tab and show the findings box; clean builds use the Scores tab.
       - name: Build
         run: npx vite build --base=/${{ github.event.repository.name }}/
         env:
           VITE_SCOREBOARD_URL: ${{ vars.VITE_SCOREBOARD_URL }}
-          VITE_SCOREBOARD_TAB: ${{ env.IS_BUG_BUILD == 'true' && 'bug' || '' }}
+          VITE_SCOREBOARD_TAB: ${{ startsWith(inputs.ref, 'bug') && 'bug' || '' }}
+          VITE_FINDINGS: ${{ startsWith(inputs.ref, 'bug') && 'on' || '' }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
