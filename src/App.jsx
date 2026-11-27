@@ -134,7 +134,7 @@ export default function App() {
         phase={state.phase}
         attempts={state.attempts}
         lastResult={state.lastResult}
-        onPlayAgain={() => dispatch({ type: 'RESET', fruitIndex: placeFruit(slices) })}
+        onPlayAgain={() => dispatch({ type: 'RESET', fruitIndex: state.fruitIndex })}
       />
 
       {saveStatus && (
